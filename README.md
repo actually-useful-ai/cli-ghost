@@ -1,8 +1,13 @@
 # cli-ghost
 
-Command-line client for the Ghost CMS Admin and Content APIs.
+[![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-2ea44f.svg)](LICENSE)
 
-`cli-ghost` is a single-file Python CLI for managing Ghost sites from the terminal. It supports site configuration, posts, pages, tags, members, newsletters, themes, webhooks, JSON export, and read-only content queries.
+Manage Ghost sites from the terminal. `cli-ghost` talks to Ghost's Admin and Content APIs and covers site configuration, posts, pages, tags, members, newsletters, themes, webhooks, JSON export, and read-only queries.
+
+## Requirements
+
+Use Python 3.9 or later. You also need a Ghost site and the Admin API key, Content API key, or both, depending on the commands you plan to run. [Ghost documents API authentication here.](https://ghost.org/docs/admin-api/)
 
 ## Install
 
@@ -12,15 +17,15 @@ cd cli-ghost
 python3 -m pip install -e .
 ```
 
-## Command
-
 The package installs the `gcli` command:
 
 ```bash
 gcli --help
 ```
 
-## Quick Start
+## Quick start
+
+Add a site profile, select it, then query or manage content:
 
 ```bash
 gcli site add mysite \
@@ -35,15 +40,18 @@ gcli tag list
 gcli export --output ghost-export.json
 ```
 
-## Features
+## What it covers
 
-- Multiple site profiles in `~/.config/cli-ghost/config.json`
-- Ghost Admin API authentication with JWT
+- Site profiles in `~/.config/cli-ghost/config.json`
+- Ghost Admin API authentication with JSON Web Tokens (JWTs)
 - Content API reads for public resources
 - Post, page, tag, member, newsletter, tier, user, theme, image, and webhook commands
-- JSON output mode for scripting
+- JSON output for scripts and pipelines
 
 ## Notes
 
-- This repo is a standalone extraction from local tooling.
-- The installed command is `gcli` to avoid collisions with Ghost's official tooling.
+`cli-ghost` is a standalone extraction from local tooling. The installed command is `gcli` to avoid colliding with Ghost's official tooling.
+
+## License
+
+[MIT](LICENSE) © Luke Steuber
