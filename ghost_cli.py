@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import sys
 import time
 from datetime import datetime, timezone
@@ -26,15 +27,20 @@ def load_config():
 
 
 def save_config(cfg):
-    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-    CONFIG_FILE.write_text(json.dumps(cfg, indent=2))
+    CONFIG_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
+    CONFIG_DIR.chmod(0o700)
+    fd = os.open(CONFIG_FILE, os.O_WRONLY | os.O_CREAT, 0o600)
+    with os.fdopen(fd, "w") as config_file:
+        os.fchmod(config_file.fileno(), 0o600)
+        config_file.truncate(0)
+        json.dump(cfg, config_file, indent=2)
 
 
 def get_site_config(site_name=None):
     cfg = load_config()
     name = site_name or cfg.get("active")
     if not name or name not in cfg.get("sites", {}):
-        click.echo("No site configured. Run: ghost site add", err=True)
+        click.echo("No site configured. Run: gcli site add", err=True)
         sys.exit(1)
     return cfg["sites"][name]
 
@@ -178,8 +184,10 @@ def site():
 @site.command("add")
 @click.argument("name")
 @click.option("--url", required=True, help="Ghost site URL (e.g. https://mysite.com)")
-@click.option("--admin-key", required=True, help="Admin API key (id:secret)")
-@click.option("--content-key", required=True, help="Content API key")
+@click.option("--admin-key", required=True, prompt="Admin API key", hide_input=True,
+              help="Admin API key (id:secret); prompts if omitted")
+@click.option("--content-key", required=True, prompt="Content API key", hide_input=True,
+              help="Content API key; prompts if omitted")
 @click.option("--api-version", default=None, help="API version header (e.g. v5.0)")
 def site_add(name, url, admin_key, content_key, api_version):
     """Add a new Ghost site configuration."""
@@ -304,9 +312,9 @@ def post_list(ctx, status, tag, limit, page, include):
 def post_get(ctx, post_id, formats, include):
     """Get a single post by ID or slug."""
     s = get_site_config(ctx.obj.get("site_name"))
-    # Try ID first, fall back to slug
+    # Ghost IDs contain exactly 24 hexadecimal characters.
     path = f"posts/{post_id}/"
-    if not post_id.startswith("6") or len(post_id) != 24:
+    if not re.fullmatch(r"[0-9a-fA-F]{24}", post_id):
         path = f"posts/slug/{post_id}/"
     params = {"formats": formats, "include": include}
     data = api_get(admin_url(s, path), headers=admin_headers(s), params=params)
@@ -1022,7 +1030,7 @@ def content_settings(ctx):
 @click.option("--output", "-o", default=None, help="Output file path")
 @click.pass_context
 def export_content(ctx, output):
-    """Export all site content as JSON."""
+    """Export posts, pages, and tags as JSON."""
     s = get_site_config(ctx.obj.get("site_name"))
     headers = admin_headers(s)
     result = {}
