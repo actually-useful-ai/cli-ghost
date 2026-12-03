@@ -94,6 +94,26 @@ class GhostCliTests(unittest.TestCase):
         self.assertNotIn("API key:", result.output)
         self.assertEqual(ghost_cli.load_config()["active"], "test")
 
+    def test_site_management_without_fchmod(self):
+        with patch.dict(os.__dict__):
+            os.__dict__.pop("fchmod", None)
+            result = self.runner.invoke(ghost_cli.cli, [
+                "site", "add", "test", "--url", self.site["url"],
+                "--admin-key", self.site["admin_key"],
+                "--content-key", self.site["content_key"],
+            ])
+            self.assertEqual(result.exit_code, 0, result.output)
+            self.assertEqual(ghost_cli.load_config()["sites"]["test"]["admin_key"],
+                             self.site["admin_key"])
+
+            result = self.runner.invoke(ghost_cli.cli, ["site", "use", "test"])
+            self.assertEqual(result.exit_code, 0, result.output)
+            self.assertEqual(ghost_cli.load_config()["active"], "test")
+
+            result = self.runner.invoke(ghost_cli.cli, ["site", "remove", "test"])
+            self.assertEqual(result.exit_code, 0, result.output)
+            self.assertEqual(ghost_cli.load_config(), {"sites": {}, "active": None})
+
     def test_site_add_aborts_without_saving_incomplete_credentials(self):
         result = self.runner.invoke(
             ghost_cli.cli, ["site", "add", "test", "--url", self.site["url"]],

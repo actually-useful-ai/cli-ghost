@@ -31,7 +31,10 @@ def save_config(cfg):
     CONFIG_DIR.chmod(0o700)
     fd = os.open(CONFIG_FILE, os.O_WRONLY | os.O_CREAT, 0o600)
     with os.fdopen(fd, "w") as config_file:
-        os.fchmod(config_file.fileno(), 0o600)
+        if hasattr(os, "fchmod"):
+            os.fchmod(config_file.fileno(), 0o600)
+        else:
+            CONFIG_FILE.chmod(0o600)
         config_file.truncate(0)
         json.dump(cfg, config_file, indent=2)
 
